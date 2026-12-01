@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cargo Safety</string>
+    <string name="title_activity_main">Cargo Safety</string>
+    <string name="package_name">io.github.sunbaklee.cargosafety</string>
+    <string name="custom_url_scheme">io.github.sunbaklee.cargosafety</string>
+</resources>

@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T00:00:00Z",
+  "title": "Design System: Cargo Safety",
+  "extensions": {
+    "colorMeta": {
+      "housing":    { "role": "primary",   "displayName": "Matte Housing Black", "canonical": "#121417", "tonalRamp": ["#090b0e", "#232528", "#404246", "#5f6165", "#808286", "#a2a5a9", "#c6c9ce", "#eceff3"] },
+      "green":      { "role": "signal",    "displayName": "Go Green",     "canonical": "#2fd27a", "tonalRamp": ["#001600", "#003800", "#005900", "#007c29", "#009f4b", "#0fc46d", "#51ea91", "#adffc9"] },
+      "yellow":     { "role": "signal",    "displayName": "Amber Yellow", "canonical": "#ffb81c", "tonalRamp": ["#220000", "#4b0900", "#6e2e00", "#915000", "#b67200", "#db9600", "#ffbb22", "#ffe68e"] },
+      "red":        { "role": "signal",    "displayName": "Stop Red",     "canonical": "#ff4b3e", "tonalRamp": ["#2d0000", "#6c0000", "#950000", "#be0000", "#e83229", "#ff5e4f", "#ff8673", "#ffd0c1"] },
+      "lamp-off":   { "role": "signal",    "displayName": "Dark Lamp",    "canonical": "#2a2e33", "tonalRamp": ["#080b10", "#22252a", "#3e4248", "#5d6267", "#7e8389", "#a1a5ac", "#c4cad0", "#eaeff6"] },
+      "green-ink":  { "role": "state-ink", "displayName": "Green Ink",    "canonical": "#13734a", "tonalRamp": ["#001500", "#00330f", "#00522c", "#13734a", "#3f966a", "#65ba8c", "#89dfb0", "#afffd4"] },
+      "yellow-ink": { "role": "state-ink", "displayName": "Yellow Ink",   "canonical": "#8a5a00", "tonalRamp": ["#230000", "#421700", "#633600", "#855600", "#a9772e", "#ce9a53", "#f4be77", "#ffe49c"] },
+      "red-ink":    { "role": "state-ink", "displayName": "Red Ink",      "canonical": "#b3261e", "tonalRamp": ["#2d0000", "#610000", "#880000", "#b0221b", "#d84c3f", "#ff7161", "#ff9784", "#ffd0c0"] },
+      "ground":     { "role": "neutral",   "displayName": "Cool Ground",  "canonical": "#e9ecef", "tonalRamp": ["#090b0d", "#232527", "#404245", "#5f6164", "#808385", "#a2a5a8", "#c6c9cc", "#eceff2"] },
+      "panel":      { "role": "neutral",   "displayName": "Panel White",  "canonical": "#ffffff", "tonalRamp": ["#0b0b0b", "#252525", "#424242", "#616161", "#828282", "#a5a5a5", "#c9c9c9", "#eeeeee"] },
+      "ink":        { "role": "neutral",   "displayName": "Ink",          "canonical": "#121417", "tonalRamp": ["#090b0e", "#232528", "#404246", "#5f6165", "#808286", "#a2a5a9", "#c6c9ce", "#eceff3"] },
+      "mute":       { "role": "neutral",   "displayName": "Mute",         "canonical": "#545b63", "tonalRamp": ["#070c12", "#20262d", "#3c434a", "#5b626a", "#7c838c", "#9ea6af", "#c2cad3", "#e7eff9"] },
+      "hair":       { "role": "neutral",   "displayName": "Hairline",     "canonical": "#e3e6ea", "tonalRamp": ["#090b0e", "#232528", "#404245", "#5f6165", "#808286", "#a2a5a9", "#c6c9cd", "#eceff3"] },
+      "field":      { "role": "neutral",   "displayName": "Field Stroke", "canonical": "#cfd4d9", "tonalRamp": ["#080c0f", "#222529", "#3e4247", "#5d6266", "#7e8387", "#a1a6aa", "#c5cacf", "#eaeff4"] },
+      "focus":      { "role": "neutral",   "displayName": "Focus Blue",   "canonical": "#1b64da", "tonalRamp": ["#00003c", "#000080", "#0032a6", "#0a57cd", "#347cf4", "#57a1ff", "#7bc7ff", "#c0f0ff"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "상태어 한 줄. 정상/주의/위험일 때 상태 잉크로 칠한다." },
+      "score":   { "displayName": "Score",   "purpose": "위험도 숫자. Barlow 표 숫자." },
+      "value":   { "displayName": "Value",   "purpose": "속도, 기울기 값. 입력칸 숫자는 22px." },
+      "title":   { "displayName": "Title",   "purpose": "브랜드 이름과 하단 주 버튼." },
+      "label":   { "displayName": "Label",   "purpose": "목록 행 이름, 슬라이더 이름, 설정 요약." },
+      "body":    { "displayName": "Body",    "purpose": "수신 시각, 오류 문구, 도크 메시지." },
+      "caption": { "displayName": "Caption", "purpose": "행 아래 보조 설명, 그래프 머리글, 시연용 고지." }
+    },
+    "fonts": [
+      { "family": "Gothic A1", "weights": [500, 700, 800], "source": "fonts/GothicA1-*.woff", "license": "SIL OFL 1.1", "note": "UI 글자만 담은 부분집합. 문구를 바꾸면 fonts/build_subset.py로 다시 만든다." },
+      { "family": "Barlow", "weights": [500, 600], "source": "fonts/Barlow-*.woff", "license": "SIL OFL 1.1", "note": "tabular-nums 숫자 전용. 같은 부분집합 규칙." }
+    ],
+    "shadows": [
+      { "name": "housing-drop", "value": "0 10px 24px rgba(18, 20, 23, .22)", "purpose": "하우징 전용. 바탕 위에 놓인 물체의 무게감." },
+      { "name": "lamp-spill", "value": "0 0 22px 2px color-mix(in srgb, var(--c) 45%, transparent)", "purpose": "켜진 램프의 빛 번짐. --c는 해당 램프 색." },
+      { "name": "lamp-emit", "value": "radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--c) 35%, #fff) 0, var(--c) 42%, color-mix(in srgb, var(--c) 72%, #000) 100%)", "purpose": "켜진 램프 바탕. 뜨거운 중심에서 어두운 가장자리로." },
+      { "name": "lamp-dark", "value": "radial-gradient(circle at 50% 60%, #33383e 0, var(--lamp-off) 70%)", "purpose": "꺼진 램프 원판의 음영." },
+      { "name": "segment-lift", "value": "0 1px 3px rgba(18, 20, 23, .12)", "purpose": "선택된 모드 세그먼트." },
+      { "name": "reduced-motion-ring", "value": "inset 0 0 0 6px var(--yellow)", "purpose": "동작 줄이기에서 점멸 대신 꺼진 노랑 램프 안쪽 고리." }
+    ],
+    "motion": [
+      { "name": "ignite", "value": "140ms steps(1, end); brightness .45 -> .75 -> 1", "purpose": "램프가 바뀔 때마다 두 단계 점등. 페이드 없음." },
+      { "name": "blink", "value": "1s steps(1, end) infinite", "purpose": "미확정, 센서 오류, 기울기 단독(위험 아님)의 노랑 점멸." },
+      { "name": "reduced-motion", "value": "prefers-reduced-motion: reduce", "purpose": "점등과 점멸을 끄고 reduced-motion-ring으로 대체." }
+    ],
+    "breakpoints": [
+      { "name": "narrow", "value": "max-width: 359px", "purpose": "하우징 열 88px, 램프 64px, 하우징 모서리 22px." },
+      { "name": "column", "value": "480px", "purpose": "모든 폭에서 가운데 단일 기둥 최대 폭. 도크 내용은 448px." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Signal Housing",
+      "kind": "custom",
+      "refersTo": "housing",
+      "description": "세 램프(위 빨강, 노랑, 아래 초록)를 담은 무광 검정 하우징. 예시는 초록 점등.",
+      "html": "<div class=\"ds-housing\"><span class=\"ds-lamp\"></span><span class=\"ds-lamp\"></span><span class=\"ds-lamp ds-lamp-on\" style=\"--c:#2fd27a\"></span></div>",
+      "css": ".ds-housing { width: 112px; background: #121417; border-radius: 28px; padding: 16px; display: grid; gap: 14px; justify-items: center; box-shadow: 0 10px 24px rgba(18,20,23,.22); } .ds-lamp { position: relative; width: 80px; height: 80px; border-radius: 50%; background: radial-gradient(circle at 50% 60%, #33383e 0, #2a2e33 70%); } .ds-lamp::before { content: \"\"; position: absolute; left: -5px; right: -5px; top: -6px; height: 40px; border-radius: 46px 46px 0 0; border-top: 6px solid #22262b; } .ds-lamp-on { background: radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--c) 35%, #fff) 0, var(--c) 42%, color-mix(in srgb, var(--c) 72%, #000) 100%); box-shadow: 0 0 22px 2px color-mix(in srgb, var(--c) 45%, transparent); }"
+    },
+    {
+      "name": "Blinking Unknown Lamp",
+      "kind": "custom",
+      "refersTo": "lamp",
+      "description": "미확정 노랑 점멸과 동작 줄이기 고리 대체.",
+      "html": "<span class=\"ds-blink\"></span>",
+      "css": ".ds-blink { display: inline-block; width: 80px; height: 80px; border-radius: 50%; background: radial-gradient(circle at 50% 48%, #ffe1a0 0, #ffb81c 42%, #b88514 100%); box-shadow: 0 0 22px 2px rgba(255,184,28,.45); animation: ds-blink 1s steps(1, end) infinite; } @keyframes ds-blink { 50% { background: #2a2e33; box-shadow: none; } } @media (prefers-reduced-motion: reduce) { .ds-blink { animation: none; background: #2a2e33; box-shadow: inset 0 0 0 6px #ffb81c; } }"
+    },
+    {
+      "name": "State Readout",
+      "kind": "custom",
+      "refersTo": "display",
+      "description": "상태어(상태 잉크)와 Barlow 위험도 숫자.",
+      "html": "<div class=\"ds-state\"><p class=\"ds-word\">주의</p><p class=\"ds-score\">54<small> /100</small></p><p class=\"ds-meta\">2초 전 수신</p></div>",
+      "css": ".ds-word { font-family: 'Gothic A1', system-ui, sans-serif; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: #8a5a00; word-break: keep-all; } .ds-score { font-family: Barlow, system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: 76px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; margin-top: 4px; color: #121417; } .ds-score small { font-size: 20px; font-weight: 500; color: #545b63; letter-spacing: 0; } .ds-meta { font-family: 'Gothic A1', system-ui, sans-serif; font-size: 13px; color: #545b63; margin-top: 8px; }"
+    },
+    {
+      "name": "Primary Dock Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "하단 고정 도크의 전폭 주 버튼.",
+      "html": "<button class=\"ds-primary\">기기 연결</button>",
+      "css": ".ds-primary { display: block; width: 100%; max-width: 448px; height: 56px; border: 0; border-radius: 16px; background: #121417; color: #fff; font-family: 'Gothic A1', system-ui, sans-serif; font-size: 17px; font-weight: 800; cursor: pointer; } .ds-primary:hover { background: #2a2e33; } .ds-primary:focus-visible { outline: 3px solid #1b64da; outline-offset: 2px; } .ds-primary:disabled { opacity: .55; cursor: progress; }"
+    },
+    {
+      "name": "Apply Button",
+      "kind": "button",
+      "refersTo": "button-apply",
+      "description": "입력칸 옆 적용 버튼.",
+      "html": "<button class=\"ds-apply\">적용</button>",
+      "css": ".ds-apply { height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: #121417; color: #fff; font-family: 'Gothic A1', system-ui, sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; } .ds-apply:hover { background: #2a2e33; } .ds-apply:focus-visible { outline: 3px solid #1b64da; outline-offset: 2px; }"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "행 안의 보조 동작.",
+      "html": "<button class=\"ds-chip\">CSV 내보내기</button>",
+      "css": ".ds-chip { height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: #eef0f2; color: #121417; font-family: 'Gothic A1', system-ui, sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; } .ds-chip:hover { background: #e2e5e8; } .ds-chip:focus-visible { outline: 3px solid #1b64da; outline-offset: 2px; }"
+    },
+    {
+      "name": "Number Field",
+      "kind": "input",
+      "refersTo": "input-number",
+      "description": "적재 무게 입력. 오류 시 red-ink 테두리.",
+      "html": "<div class=\"ds-field\"><input class=\"ds-input\" type=\"number\" value=\"350\"><span class=\"ds-unit\">kg</span></div>",
+      "css": ".ds-field { display: flex; align-items: center; gap: 8px; } .ds-input { width: 96px; height: 44px; border: 1.5px solid #cfd4d9; border-radius: 10px; background: #fff; text-align: right; padding: 0 12px; font-family: Barlow, system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 600; color: #121417; } .ds-input:focus-visible { outline: 3px solid #1b64da; outline-offset: 2px; } .ds-input[aria-invalid=\"true\"] { border-color: #b3261e; } .ds-unit { font-size: 14px; color: #545b63; }"
+    },
+    {
+      "name": "Mode Segment",
+      "kind": "nav",
+      "refersTo": "segment",
+      "description": "상단 시뮬레이션/기기 모드 전환.",
+      "html": "<div class=\"ds-seg\"><span class=\"ds-seg-on\">시뮬레이션</span><span>기기</span></div>",
+      "css": ".ds-seg { display: inline-flex; background: #dde1e5; border-radius: 999px; padding: 3px; font-family: 'Gothic A1', system-ui, sans-serif; } .ds-seg span { display: block; padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #545b63; cursor: pointer; } .ds-seg .ds-seg-on { background: #fff; color: #121417; box-shadow: 0 1px 3px rgba(18,20,23,.12); }"
+    },
+    {
+      "name": "Reading Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "그림자 없는 흰 판과 구분선 행.",
+      "html": "<div class=\"ds-panel\"><div class=\"ds-row\"><span class=\"ds-lbl\">속도</span><span class=\"ds-v\">62<span class=\"ds-u\"> km/h</span></span></div><div class=\"ds-row\"><span class=\"ds-lbl\">기울기</span><span class=\"ds-v\">8.2°</span></div></div>",
+      "css": ".ds-panel { background: #fff; border-radius: 18px; padding: 4px 18px; font-family: 'Gothic A1', system-ui, sans-serif; color: #121417; max-width: 448px; } .ds-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid #e3e6ea; } .ds-row:last-child { border-bottom: 0; } .ds-lbl { font-size: 15px; font-weight: 700; } .ds-v { font-family: Barlow, system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: 26px; font-weight: 600; } .ds-u { font-family: 'Gothic A1', system-ui, sans-serif; font-size: 14px; font-weight: 500; color: #545b63; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Traffic Light",
+    "overview": "화면은 보드의 실물 LED를 그대로 옮긴 신호등이다. 대시보드 카드 더미 대신 무광 검정 하우징 하나가 상태를 말하고, 램프 세 개는 위에서부터 빨강, 노랑, 초록 순서로 걸린다. 켜진 램프는 칠한 색이 아니라 내는 빛이다. 중심이 뜨겁고 가장자리로 갈수록 어두워지며, 하우징 위로 부드러운 빛이 번진다. 램프마다 짧은 차양 테가 위를 덮는다.\n\n밝은 회색 바탕 위에 흰 둥근 판이 쌓이고, 판 안은 가는 선으로 나뉜 목록이다. 한글은 Gothic A1의 굵은 획으로, 숫자는 Barlow 표 숫자로 쓴다. 화면 폭과 상관없이 가운데 한 줄 기둥에 담기고, 주 동작은 하단에 고정된다.\n\n상태는 색만으로 전달하지 않는다. 램프 옆에는 항상 상태어가 붙고, 상태어는 바탕 위에서 읽히는 별도의 진한 잉크로 칠한다. 모르는 값은 정상처럼 보이지 않게 노랑 점멸로 표시한다.",
+    "keyCharacteristics": [
+      "무광 검정 하우징 하나에 램프 세 개, 위에서부터 빨강·노랑·초록.",
+      "켜진 램프는 방사형 발광(뜨거운 중심 + 번지는 빛), 꺼진 램프는 어두운 원판.",
+      "램프 색과 글자 색은 분리된 두 벌이다.",
+      "Gothic A1 굵은 한글과 Barlow 표 숫자.",
+      "최대 480px 가운데 단일 기둥, 하단 고정 도크.",
+      "페이드 없는 단계형 점등과 점멸."
+    ],
+    "rules": [
+      { "name": "The Two Sets Rule", "body": "램프 색(green, yellow, red)은 빛으로만 쓰고, 밝은 바탕 위 글자에는 반드시 상태 잉크(green-ink, yellow-ink, red-ink)를 쓴다.", "section": "colors" },
+      { "name": "The Signal Only Rule", "body": "세 신호색은 램프, 그래프 기준선, 상태어처럼 상태를 말하는 자리에만 쓴다. 장식, 버튼, 강조에 쓰지 않는다. 예외는 텍스트 선택 배경(yellow) 하나다.", "section": "colors" },
+      { "name": "The Tabular Figures Rule", "body": "바뀌는 숫자는 모두 Barlow 표 숫자(tabular-nums)로 쓴다. 한글 서체로 숫자를 쓰지 않는다.", "section": "typography" },
+      { "name": "The Subset Rebuild Rule", "body": "글꼴은 index.html과 src/*.js에 쓰인 글자만 담은 자체 호스팅 부분집합(Gothic A1 500/700/800, Barlow 500/600)이다. UI 문구를 바꾸면 fonts/build_subset.py로 부분집합을 다시 만든다. 다시 만들지 않으면 새 글자가 대체 서체로 깨져 보인다.", "section": "typography" },
+      { "name": "The Emitted Light Rule", "body": "켜진 램프는 단색 채움이 아니라 방사형 발광이다. 중심은 램프 색과 흰색 35% 혼합, 42% 지점에서 램프 색, 가장자리는 검정 쪽으로 72% 혼합이며, 바깥으로 빛이 번진다.", "section": "elevation" },
+      { "name": "The Flat Panel Rule", "body": "정보 판에는 그림자를 주지 않는다. 그림자는 하우징, 램프 빛, 선택된 세그먼트에만 쓴다.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** 상태를 바꿀 때 램프와 상태어를 함께 바꾼다. 상태어 목록은 정상/주의/위험/미확정/기울기 단독/경보 꺼짐/센서 오류/연결 대기다.",
+      "**Do** 밝은 바탕 위 상태 글자에는 green-ink, yellow-ink, red-ink를 쓴다.",
+      "**Do** 램프 전환은 140ms steps(1) 두 단계 점등으로 하고, 동작 줄이기에서는 노랑 고리로 대체한다.",
+      "**Do** 바뀌는 숫자는 Barlow 표 숫자로 쓴다.",
+      "**Do** UI 문구를 바꾸면 fonts/build_subset.py로 글꼴 부분집합을 다시 만든다.",
+      "**Do** 새 정보는 480px 기둥 안의 흰 판(18px 모서리, 그림자 없음)에 행으로 추가한다."
+    ],
+    "donts": [
+      "**Don't** 램프 색(green, yellow, red)을 밝은 바탕 위 글자색으로 쓰지 않는다.",
+      "**Don't** 램프를 페이드나 부드러운 전이로 켜고 끄지 않는다.",
+      "**Don't** 모르는 값을 초록이나 0으로 보이게 하지 않는다. 미확정은 노랑 점멸이다.",
+      "**Don't** 데스크톱에서 기둥을 넓히거나 여러 열로 나누지 않는다.",
+      "**Don't** 신호색을 장식이나 일반 버튼에 쓰지 않는다. 주 버튼은 housing 검정이다."
+    ]
+  }
+}

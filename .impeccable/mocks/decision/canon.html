@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일반 앱 표준</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f4f6;--card:#fff;--ink:#191f28;--sub:#5b6573;--blue:#1b64da;--warn:#f59f00;--line:#e5e8eb}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:390px;height:844px;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;padding:0 16px 22px;display:flex;flex-direction:column;gap:12px}
+.num{font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 4px 4px}
+.brand{font-weight:700;font-size:18px}
+.mode{font-size:13px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.mode i{width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.card{background:var(--card);border-radius:20px;padding:22px 20px}
+.risk p{font-size:15px;color:var(--sub);font-weight:500}
+.risk .line{display:flex;align-items:baseline;gap:10px;margin-top:6px}
+.risk .score{font-size:56px;font-weight:700;letter-spacing:-0.03em;line-height:1}
+.risk .state{font-size:22px;font-weight:700;color:#c25e00}
+.risk .bar{height:10px;background:var(--line);border-radius:5px;margin-top:16px;overflow:hidden}
+.risk .bar i{display:block;height:100%;width:51%;background:var(--warn);border-radius:5px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0}
+.row label{font-size:16px;font-weight:500}
+.row .cap{font-size:13px;color:var(--sub);margin-top:2px}
+.row .v{font-size:20px;font-weight:700}
+.row .v small{font-size:14px;color:var(--sub);font-weight:500;margin-left:2px}
+.field{display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:12px;padding:10px 14px;font-size:18px;font-weight:700}
+.field small{font-size:14px;color:var(--sub);font-weight:500}
+.chart .t{display:flex;justify-content:space-between;font-size:14px;color:var(--sub);margin-bottom:10px}
+footer{margin-top:auto}
+button{width:100%;height:56px;border:0;border-radius:16px;background:var(--blue);color:#fff;font:700 17px "Noto Sans KR",sans-serif}
+</style>
+</head>
+<body>
+<header><span class="brand">Cargo Safety</span><span class="mode"><i></i>시뮬레이션</span></header>
+<section class="card risk"><p>현재 위험도</p><div class="line"><span class="score num">51</span><span class="state">주의</span></div><div class="bar"><i></i></div></section>
+<section class="card" style="padding:10px 20px">
+  <div class="row"><div><label>적재 무게</label><p class="cap">기준 500 kg</p></div><span class="field num">350<small>kg</small></span></div>
+  <div class="row"><label>속도</label><span class="v num">60<small>km/h</small></span></div>
+  <div class="row"><label>기울기</label><span class="v num">8.2<small>°</small></span></div>
+</section>
+<section class="card chart">
+  <div class="t"><span>최근 60초</span><span>0.2초 전 수신</span></div>
+  <svg width="318" height="70" viewBox="0 0 318 70" aria-hidden="true"><polyline fill="none" stroke="#3182f6" stroke-width="2.5" stroke-linejoin="round" points="0,56 30,54 60,53 90,52 120,47 150,44 180,44 210,40 240,37 270,38 300,35 318,35"/></svg>
+</section>
+<footer><button>기기 연결</button></footer>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9ecef">
+<title>Cargo Safety</title>
+<link rel="stylesheet" href="src/styles.css">
+<script type="module" src="src/main.js"></script>
+</head>
+<body>
+<header class="bar">
+  <span class="brand">Cargo Safety</span>
+  <div class="seg" role="radiogroup" aria-label="모드">
+    <label><input type="radio" name="mode" value="sim" checked><span>시뮬레이션</span></label>
+    <label><input type="radio" name="mode" value="device"><span>기기</span></label>
+  </div>
+</header>
+
+<main class="app">
+  <section class="signal" data-status="idle" id="signal">
+    <div class="housing" aria-hidden="true">
+      <span class="lamp" data-lamp="red"></span>
+      <span class="lamp" data-lamp="yellow"></span>
+      <span class="lamp" data-lamp="green"></span>
+    </div>
+    <div class="state">
+      <h1 id="state-word" aria-live="polite">연결 대기</h1>
+      <p class="score num"><span id="score">—</span><small id="score-max"> /100</small></p>
+      <p class="meta" id="meta">&nbsp;</p>
+      <p class="forced" id="forced" aria-live="polite" hidden></p>
+    </div>
+  </section>
+
+  <section class="panel readings">
+    <form class="row load" id="load-form" novalidate>
+      <div>
+        <label for="load">적재 무게</label>
+        <p class="cap" id="capacity-cap">기준 500 kg</p>
+      </div>
+      <div class="field">
+        <input id="load" class="num" type="number" inputmode="decimal" min="0" step="1" value="350" aria-describedby="load-error capacity-cap">
+        <span class="unit">kg</span>
+        <button type="submit" class="apply">적용</button>
+      </div>
+      <p class="error" id="load-error" role="alert" hidden></p>
+    </form>
+    <div class="row">
+      <div><span class="lbl">속도</span><p class="cap" id="speed-src">시뮬레이션</p></div>
+      <div class="value-wrap">
+        <button type="button" class="chip" id="gps-btn" hidden>GPS 켜기</button>
+        <span class="v num" id="speed">—</span><span class="unit">km/h</span>
+      </div>
+    </div>
+    <div class="row">
+      <div><span class="lbl">기울기</span><p class="cap">수평 기준</p></div>
+      <div class="value-wrap"><span class="v num" id="tilt">—</span></div>
+    </div>
+  </section>
+
+  <section class="panel chart">
+    <div class="chart-head"><span>최근 60초</span><span class="num" id="chart-now">—</span></div>
+    <canvas id="chart" height="72" role="img" aria-label="최근 60초 위험도 추이"></canvas>
+    <p class="note">시연용 점수입니다. 실제 차량의 안전 기준이 아닙니다.</p>
+  </section>
+
+  <section class="panel sim" id="sim" aria-label="시뮬레이션 조절">
+    <div class="slider">
+      <label for="sim-speed">속도 조절</label>
+      <input type="range" id="sim-speed" min="0" max="120" step="1" value="60">
+    </div>
+    <div class="slider">
+      <label for="sim-tilt">기울기 조절</label>
+      <input type="range" id="sim-tilt" min="-30" max="30" step="0.1" value="8.2">
+    </div>
+    <div class="row compact">
+      <label for="sim-scenario">상황</label>
+      <select id="sim-scenario"></select>
+    </div>
+  </section>
+
+  <details class="panel settings">
+    <summary>설정</summary>
+    <form class="row compact" id="capacity-form" novalidate>
+      <label for="capacity">기준 적재량</label>
+      <div class="field">
+        <input id="capacity" class="num" type="number" inputmode="decimal" min="1" step="1" value="500" aria-describedby="capacity-error">
+        <span class="unit">kg</span>
+        <button type="submit" class="apply">적용</button>
+      </div>
+      <p class="error" id="capacity-error" role="alert" hidden></p>
+    </form>
+    <div class="row compact">
+      <span class="lbl">기록</span>
+      <button type="button" class="chip" id="csv-btn">CSV 내보내기</button>
+    </div>
+  </details>
+</main>
+
+<footer class="dock">
+  <p class="dock-msg" id="link-msg" role="alert" hidden></p>
+  <button type="button" class="primary" id="connect-btn">기기 연결</button>
+</footer>
+</body>
+</html>

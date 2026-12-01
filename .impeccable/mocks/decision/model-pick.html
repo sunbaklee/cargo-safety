@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>신호등</title>
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--housing:#121417;--ground:#e9ecef;--ink:#121417;--mute:#5c636b;--g:#2fd27a;--y:#ffb81c;--r:#ff4b3e;--off:#2a2e33}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:390px;height:844px;overflow:hidden}
+body{background:var(--ground);color:var(--ink);font-family:"Gothic A1",system-ui,sans-serif;display:flex;flex-direction:column}
+.num{font-family:"Barlow",sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 16px}
+.brand{font-weight:800;font-size:17px}
+.mode{font-size:13px;font-weight:700;color:var(--mute);background:#fff;border-radius:999px;padding:6px 12px}
+.top{display:grid;grid-template-columns:112px 1fr;gap:22px;padding:4px 20px 0;align-items:center}
+.housing{background:var(--housing);border-radius:28px;padding:16px;display:grid;gap:14px;box-shadow:0 10px 24px rgba(18,20,23,.25)}
+.lamp{width:80px;height:80px;border-radius:50%;background:var(--off)}
+.lamp.on{background:var(--y);box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
+.state h1{font-size:40px;font-weight:800;letter-spacing:-0.03em}
+.state .score{font-size:76px;font-weight:600;line-height:1;margin-top:4px;letter-spacing:-0.03em}
+.state .score small{font-size:20px;color:var(--mute);font-weight:500}
+.state p{font-size:13px;color:var(--mute);margin-top:6px}
+.list{margin:26px 20px 0;background:#fff;border-radius:18px;padding:4px 18px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-bottom:1px solid #eef0f2}
+.row:last-child{border:0}
+.row label{font-size:15px;font-weight:700}
+.row .cap{font-size:12px;color:var(--mute);margin-top:3px}
+.v{font-size:26px;font-weight:600}
+.v small{font-size:14px;color:var(--mute);margin-left:3px;font-family:"Gothic A1"}
+.input{display:flex;align-items:center;gap:8px}
+.input .num{width:96px;height:42px;border:1.5px solid #cfd4d9;border-radius:10px;text-align:right;padding-right:12px;line-height:40px;font-size:22px}
+.chart{margin:16px 20px 0;background:#fff;border-radius:18px;padding:14px 18px}
+.chart .t{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);font-weight:700;margin-bottom:6px}
+footer{margin-top:auto;padding:0 20px 24px}
+button{width:100%;height:56px;border:0;border-radius:16px;background:var(--housing);color:#fff;font:800 17px "Gothic A1",sans-serif}
+</style>
+</head>
+<body>
+<header><span class="brand">Cargo Safety</span><span class="mode">시뮬레이션</span></header>
+<section class="top">
+  <div class="housing" aria-hidden="true"><span class="lamp"></span><span class="lamp on"></span><span class="lamp"></span></div>
+  <div class="state"><h1>주의</h1><p class="score num">51<small> /100</small></p><p>수신 0.2초 전</p></div>
+</section>
+<section class="list">
+  <div class="row"><div><label>적재 무게</label><p class="cap">기준 500 kg</p></div><div class="input"><span class="num">350</span><span class="cap">kg</span></div></div>
+  <div class="row"><label>속도</label><span class="v num">60<small>km/h</small></span></div>
+  <div class="row"><label>기울기</label><span class="v num">8.2<small>°</small></span></div>
+</section>
+<section class="chart">
+  <div class="t"><span>최근 60초</span><span>51</span></div>
+  <svg width="318" height="64" viewBox="0 0 318 64" aria-hidden="true"><line x1="0" x2="318" y1="19" y2="19" stroke="#ff4b3e" stroke-dasharray="3 4" opacity=".6"/><line x1="0" x2="318" y1="38" y2="38" stroke="#ffb81c" stroke-dasharray="3 4"/><polyline fill="none" stroke="#121417" stroke-width="2.5" stroke-linejoin="round" points="0,50 30,48 60,47 90,46 120,42 150,40 180,40 210,36 240,33 270,34 300,31 318,31"/></svg>
+</section>
+<footer><button>기기 연결</button></footer>
+</body>
+</html>

@@ -1,0 +1,71 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/assigned.html"
+        ],
+        "createdAt": "2026-12-01T10:51:55.640Z",
+        "reason": "agent: hazard-tape stripe is the safety-sign world's literal gauge material, not decoration"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/styles.css"
+        ],
+        "createdAt": "2026-12-01T11:10:17.680Z",
+        "reason": "agent: L84 is the traffic-light lamp hood (visor arc via border-top on a rounded pseudo-element), requested by finish review, not a card accent"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/assigned.html"
+        ],
+        "createdAt": "2026-12-01T11:13:50.955Z",
+        "reason": "agent: unchosen/spent decision-round sketch, not shipping UI; DESIGN.md governs the built app"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/challenger-pass.html"
+        ],
+        "createdAt": "2026-12-01T11:13:51.077Z",
+        "reason": "agent: unchosen/spent decision-round sketch, not shipping UI; DESIGN.md governs the built app"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/canon.html"
+        ],
+        "createdAt": "2026-12-01T11:13:51.167Z",
+        "reason": "agent: unchosen/spent decision-round sketch, not shipping UI; DESIGN.md governs the built app"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/challenger-tiles.html"
+        ],
+        "createdAt": "2026-12-01T11:13:51.246Z",
+        "reason": "agent: unchosen/spent decision-round sketch, not shipping UI; DESIGN.md governs the built app"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/model-pick.html"
+        ],
+        "createdAt": "2026-12-01T11:13:51.324Z",
+        "reason": "agent: unchosen/spent decision-round sketch, not shipping UI; DESIGN.md governs the built app"
+      }
+    ]
+  }
+}
