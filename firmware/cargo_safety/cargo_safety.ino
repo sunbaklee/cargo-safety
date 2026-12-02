@@ -73,6 +73,13 @@ struct ZeroData {
   float roll;
   float pitch;
 };
+// 칼만 필터 상태(축마다 하나). 함수보다 먼저 선언해야 Arduino가 만드는 함수 원형에서 쓸 수 있다.
+struct Kalman {
+  float angle;      // 추정 각도
+  float bias;       // 추정 자이로 오차
+  float P[2][2];    // 오차 공분산
+};
+
 float tiltDeg = 0;
 int risk = -1;              // -1이면 미확정(null로 전송)
 
@@ -101,7 +108,8 @@ byte rxLen = 0;
 // 3. MPU6050 데이터 읽기
 // =================================
 
-bool readMPU(int16_t &ax, int16_t &ay, int16_t &az) {
+// 가속도(±2g)와 자이로(±250°/s)를 한 번에 읽는다.
+bool readMPU(int16_t &ax, int16_t &ay, int16_t &az, int16_t &gx, int16_t &gy) {
 
   Wire.beginTransmission(MPU);
   Wire.write(0x3B);
@@ -110,9 +118,9 @@ bool readMPU(int16_t &ax, int16_t &ay, int16_t &az) {
     return false;
   }
 
-  uint8_t count = Wire.requestFrom(MPU, 6, true);
+  uint8_t count = Wire.requestFrom(MPU, 12, true);
 
-  if (count != 6) {
+  if (count != 12) {
     while (Wire.available()) {
       Wire.read();
     }
@@ -123,33 +131,173 @@ bool readMPU(int16_t &ax, int16_t &ay, int16_t &az) {
   ay = (Wire.read() << 8) | Wire.read();
   az = (Wire.read() << 8) | Wire.read();
 
+  // 온도 데이터는 건너뛴다
+  Wire.read();
+  Wire.read();
+
+  gx = (Wire.read() << 8) | Wire.read();
+  gy = (Wire.read() << 8) | Wire.read();
+
   return true;
 }
 
+void writeMPU(byte reg, byte value) {
+  Wire.beginTransmission(MPU);
+  Wire.write(reg);
+  Wire.write(value);
+  Wire.endTransmission();
+}
+
 // =================================
-// 4. XZ / YZ 평면 기울기 계산
+// 4. 기울기 필터
 // =================================
 
+// 가속도 각도는 정확하지만 진동에 흔들리고, 자이로 각도는 부드럽지만 시간이 지나면 어긋난다.
+// 두 값을 합쳐 흔들림과 어긋남을 함께 줄인다.
+//   FILTER_KALMAN        : 칼만 필터. 자이로 오차(bias)까지 추정한다. (기본값)
+//   FILTER_COMPLEMENTARY : 상보 필터. 계산이 단순하다.
+#define FILTER_KALMAN 1
+#define FILTER_COMPLEMENTARY 2
+#define FILTER_TYPE FILTER_KALMAN
+
+// 상보 필터 비율: 자이로 98%, 가속도 2%. 클수록 부드럽지만 느리게 따라간다.
+const float COMP_ALPHA = 0.98;
+
+const float GYRO_SCALE = 131.0;              // ±250°/s 범위의 LSB/(°/s)
+const unsigned long FILTER_INTERVAL = 10;    // 필터 갱신 주기(ms), 100Hz
+
+// 칼만 필터 조정값. R을 키우면 더 부드럽고, Q_ANGLE을 키우면 더 빨리 따라간다.
+const float Q_ANGLE = 0.001;
+const float Q_BIAS = 0.003;
+const float R_MEASURE = 0.03;
+
+Kalman kRoll, kPitch;
+
+// 필터가 낸 각도(영점 보정 전)
+float filtRoll = 0;
+float filtPitch = 0;
+
+// 부팅 시 측정한 자이로 정지 오차(LSB)
+float gyroBiasX = 0;
+float gyroBiasY = 0;
+
+bool filterReady = false;
+unsigned long lastFilterMicros = 0;
+unsigned long lastFilterTime = 0;
+
+void kalmanInit(Kalman &k, float angle) {
+  k.angle = angle;
+  k.bias = 0;
+  k.P[0][0] = 0; k.P[0][1] = 0;
+  k.P[1][0] = 0; k.P[1][1] = 0;
+}
+
+// rate: 자이로 각속도(°/s), measured: 가속도 각도(°), dt: 초
+float kalmanUpdate(Kalman &k, float measured, float rate, float dt) {
+  // 예측
+  k.angle += dt * (rate - k.bias);
+  k.P[0][0] += dt * (dt * k.P[1][1] - k.P[0][1] - k.P[1][0] + Q_ANGLE);
+  k.P[0][1] -= dt * k.P[1][1];
+  k.P[1][0] -= dt * k.P[1][1];
+  k.P[1][1] += Q_BIAS * dt;
+
+  // 보정
+  float S = k.P[0][0] + R_MEASURE;
+  float K0 = k.P[0][0] / S;
+  float K1 = k.P[1][0] / S;
+  float y = measured - k.angle;
+
+  k.angle += K0 * y;
+  k.bias += K1 * y;
+
+  float P00 = k.P[0][0];
+  float P01 = k.P[0][1];
+  k.P[0][0] -= K0 * P00;
+  k.P[0][1] -= K0 * P01;
+  k.P[1][0] -= K1 * P00;
+  k.P[1][1] -= K1 * P01;
+
+  return k.angle;
+}
+
+// 부팅 직후 센서가 움직이지 않는 동안 자이로 정지 오차를 잰다(약 0.6초).
+void calibrateGyro() {
+  long sumX = 0, sumY = 0;
+  int n = 0;
+
+  for (int i = 0; i < 200; i++) {
+    int16_t ax, ay, az, gx, gy;
+    if (readMPU(ax, ay, az, gx, gy)) {
+      sumX += gx;
+      sumY += gy;
+      n++;
+    }
+    delay(3);
+  }
+
+  if (n > 0) {
+    gyroBiasX = (float)sumX / n;
+    gyroBiasY = (float)sumY / n;
+  }
+}
+
+// 센서를 읽어 필터를 한 번 갱신하고, 영점 보정한 기울기를 계산한다.
 void calculateTilt() {
 
-  int16_t ax, ay, az;
+  int16_t ax, ay, az, gx, gy;
 
-  if (!readMPU(ax, ay, az)) {
+  if (!readMPU(ax, ay, az, gx, gy)) {
     sensorValid = false;
+    filterReady = false;
     return;
   }
 
   sensorValid = true;
 
-  float accelX = ax / 16384.0;
-  float accelY = ay / 16384.0;
-  float accelZ = az / 16384.0;
+  // 가속도로 구한 각도
+  // XZ 평면(roll)은 Y축 회전, YZ 평면(pitch)은 X축 회전이다.
+  float accRoll = atan2((float)ax, (float)az) * 180.0 / PI;
+  float accPitch = atan2((float)ay, (float)az) * 180.0 / PI;
 
-  // XZ 평면 기울기(영점 보정)
-  roll = wrapAngle(atan2(accelX, accelZ) * 180.0 / PI - rollOffset);
+  // 자이로 각속도(°/s). 축 방향에 맞춰 roll은 -Y, pitch는 +X를 쓴다.
+  float rollRate = -(gy - gyroBiasY) / GYRO_SCALE;
+  float pitchRate = (gx - gyroBiasX) / GYRO_SCALE;
 
-  // YZ 평면 기울기(영점 보정)
-  pitch = wrapAngle(atan2(accelY, accelZ) * 180.0 / PI - pitchOffset);
+  unsigned long nowMicros = micros();
+
+  if (!filterReady) {
+    // 처음에는 가속도 각도에서 시작한다
+    filtRoll = accRoll;
+    filtPitch = accPitch;
+    kalmanInit(kRoll, accRoll);
+    kalmanInit(kPitch, accPitch);
+    lastFilterMicros = nowMicros;
+    filterReady = true;
+  }
+  else {
+    float dt = (nowMicros - lastFilterMicros) / 1000000.0;
+    lastFilterMicros = nowMicros;
+
+    // 너무 오래 멈췄다면(예: EEPROM 기록) 자이로 적분을 믿지 않는다
+    if (dt > 0.2) dt = 0.2;
+
+#if FILTER_TYPE == FILTER_KALMAN
+    // ±90° 근처에서 각도가 뒤집히는 경우는 가속도 값으로 다시 맞춘다
+    if (fabs(accRoll - kRoll.angle) > 90) kalmanInit(kRoll, accRoll);
+    if (fabs(accPitch - kPitch.angle) > 90) kalmanInit(kPitch, accPitch);
+    filtRoll = kalmanUpdate(kRoll, accRoll, rollRate, dt);
+    filtPitch = kalmanUpdate(kPitch, accPitch, pitchRate, dt);
+#else
+    if (fabs(accRoll - filtRoll) > 90) filtRoll = accRoll;
+    if (fabs(accPitch - filtPitch) > 90) filtPitch = accPitch;
+    filtRoll = COMP_ALPHA * (filtRoll + rollRate * dt) + (1.0 - COMP_ALPHA) * accRoll;
+    filtPitch = COMP_ALPHA * (filtPitch + pitchRate * dt) + (1.0 - COMP_ALPHA) * accPitch;
+#endif
+  }
+
+  // 영점 보정
+  roll = wrapAngle(filtRoll - rollOffset);
+  pitch = wrapAngle(filtPitch - pitchOffset);
 
   // 두 평면 중 더 큰 기울기 사용
   tiltDeg = max(fabs(roll), fabs(pitch));
@@ -171,23 +319,12 @@ void loadZero() {
   }
 }
 
-// 지금 자세를 0°로 저장한다. 잡음을 줄이려고 16번 읽어 평균을 낸다.
+// 지금 자세를 0°로 저장한다. 필터를 거친 각도를 쓰므로 흔들림이 섞이지 않는다.
 bool setZero() {
-  float sumRoll = 0, sumPitch = 0;
-  int n = 0;
+  if (!sensorValid || !filterReady) return false;
 
-  for (int i = 0; i < 16; i++) {
-    int16_t ax, ay, az;
-    if (!readMPU(ax, ay, az)) continue;
-    sumRoll += atan2(ax / 16384.0, az / 16384.0) * 180.0 / PI;
-    sumPitch += atan2(ay / 16384.0, az / 16384.0) * 180.0 / PI;
-    n++;
-  }
-
-  if (n < 8) return false;
-
-  rollOffset = sumRoll / n;
-  pitchOffset = sumPitch / n;
+  rollOffset = filtRoll;
+  pitchOffset = filtPitch;
 
   ZeroData z = { EEPROM_MAGIC, rollOffset, pitchOffset };
   EEPROM.put(EEPROM_ADDR, z);   // 값이 바뀐 바이트만 기록된다
@@ -544,6 +681,15 @@ void setup() {
     Serial.println(F("MPU6050 Connected"));
   }
 
+  // 잡음 줄이기: 내장 저역 통과 필터 약 44Hz, 자이로 ±250°/s, 가속도 ±2g
+  writeMPU(0x1A, 0x03);
+  writeMPU(0x1B, 0x00);
+  writeMPU(0x1C, 0x00);
+
+  // 전원을 켠 뒤 약 0.6초 동안 센서를 움직이지 않아야 한다
+  Serial.println(F("Gyro calibrating... keep still"));
+  calibrateGyro();
+
   loadZero();
 }
 
@@ -558,10 +704,15 @@ void loop() {
   // 블루투스 데이터 수신(자주 호출해야 글자가 유실되지 않는다)
   receiveBluetoothData();
 
-  // 100ms마다 센서 측정 및 위험도 재계산
+  // 10ms마다 센서 측정과 필터 갱신
+  if (now - lastFilterTime >= FILTER_INTERVAL) {
+    lastFilterTime = now;
+    calculateTilt();
+  }
+
+  // 100ms마다 위험도 재계산
   if (now - lastSensorTime >= SENSOR_INTERVAL) {
     lastSensorTime = now;
-    calculateTilt();
     calculateRisk();
   }
 
