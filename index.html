@@ -111,6 +111,18 @@
       </div>
       <p class="error" id="threshold-error" role="alert" hidden></p>
     </form>
+    <form class="row compact" id="forced-tilt-form" novalidate>
+      <div>
+        <label for="forced-tilt">강제 위험 기울기</label>
+        <p class="cap">점수와 상관없이 위험으로 바뀝니다</p>
+      </div>
+      <div class="field">
+        <input id="forced-tilt" class="num" type="number" inputmode="numeric" min="1" max="90" step="1" value="20" aria-describedby="forced-tilt-error">
+        <span class="unit">° 이상</span>
+        <button type="submit" class="apply">적용</button>
+      </div>
+      <p class="error" id="forced-tilt-error" role="alert" hidden></p>
+    </form>
     <form class="row compact" id="capacity-form" novalidate>
       <label for="capacity">기준 적재량</label>
       <div class="field">

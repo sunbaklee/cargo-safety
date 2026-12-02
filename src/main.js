@@ -1,4 +1,4 @@
-import { DEFAULTS, THRESHOLDS, isValidLoad, isValidCapacity, isValidThresholds, tiltOnlyLevel } from './risk.js';
+import { DEFAULTS, THRESHOLDS, isValidLoad, isValidCapacity, isValidThresholds, isValidForcedTilt, tiltOnlyLevel } from './risk.js';
 import { createSimulator, SCENARIOS } from './simulator.js';
 import { watchSpeed, isStale } from './gps.js';
 import { createTransport } from './transport.js';
@@ -24,6 +24,8 @@ const state = {
   buzz: { caution: 700, danger: 200 },
   // Score at which caution / danger start. Sent to the device so its LEDs match the app.
   thresholds: { ...THRESHOLDS },
+  // Tilt (deg) at or above which the level is forced to danger.
+  forcedTiltDeg: DEFAULTS.forcedTiltDeg,
 };
 
 const BUZZ_OPTIONS = [
@@ -63,6 +65,25 @@ function saveThresholds() {
   }
 }
 
+const FORCED_TILT_KEY = 'cargo-safety.forcedTilt';
+
+function loadForcedTilt() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FORCED_TILT_KEY));
+    if (isValidForcedTilt(saved)) state.forcedTiltDeg = saved;
+  } catch {
+    // Storage unavailable: keep default.
+  }
+}
+
+function saveForcedTilt() {
+  try {
+    localStorage.setItem(FORCED_TILT_KEY, JSON.stringify(state.forcedTiltDeg));
+  } catch {
+    // Storage unavailable: the setting still applies for this session.
+  }
+}
+
 function saveBuzz() {
   try {
     localStorage.setItem(BUZZ_KEY, JSON.stringify(state.buzz));
@@ -90,7 +111,7 @@ function speedNow() {
 function forcedReasons(tiltDeg) {
   const r = [];
   if (state.loadKg > state.capacityKg) r.push('기준 적재량 초과');
-  if (typeof tiltDeg === 'number' && Math.abs(tiltDeg) >= DEFAULTS.forcedTiltDeg) r.push(`기울기 ${DEFAULTS.forcedTiltDeg}° 이상`);
+  if (typeof tiltDeg === 'number' && Math.abs(tiltDeg) >= state.forcedTiltDeg) r.push(`기울기 ${state.forcedTiltDeg}° 이상`);
   return r;
 }
 
@@ -147,7 +168,7 @@ function render() {
 
 function tickSim() {
   if (state.mode !== 'sim') return;
-  state.telemetry = simulate({ loadKg: state.loadKg, capacityKg: state.capacityKg, ...state.sim, thresholds: state.thresholds });
+  state.telemetry = simulate({ loadKg: state.loadKg, capacityKg: state.capacityKg, ...state.sim, thresholds: state.thresholds, forcedTiltDeg: state.forcedTiltDeg });
   state.telemetryAt = Date.now();
 }
 
@@ -181,6 +202,7 @@ function sendInput() {
     capacityKg: state.capacityKg, speedValid: speed.valid,
     buzzCaution: state.buzz.caution, buzzDanger: state.buzz.danger,
     cautionAt: state.thresholds.caution, dangerAt: state.thresholds.danger,
+    forcedTilt: state.forcedTiltDeg,
   }).catch(() => {});
 }
 
@@ -252,6 +274,7 @@ function acceptTelemetry(msg) {
       const r = localCalc({
         loadKg: state.loadKg, capacityKg: state.capacityKg,
         speedKmh: speed.speedKmh, tiltDeg: tilt, scenario: 'live', thresholds: state.thresholds,
+        forcedTiltDeg: state.forcedTiltDeg,
       });
       if (r.inputValid) {
         risk = r.risk;
@@ -458,6 +481,12 @@ function init() {
 
   bindNumberForm('load-form', 'load', 'load-error', isValidLoad, '0 이상의 숫자를 입력하세요.', (v) => { state.loadKg = v; });
   bindNumberForm('capacity-form', 'capacity', 'capacity-error', isValidCapacity, '0보다 큰 숫자를 입력하세요.', (v) => { state.capacityKg = v; });
+  loadForcedTilt();
+  $('forced-tilt').value = String(state.forcedTiltDeg);
+  bindNumberForm('forced-tilt-form', 'forced-tilt', 'forced-tilt-error', isValidForcedTilt, '1~90 사이 정수를 입력하세요.', (v) => {
+    state.forcedTiltDeg = v;
+    saveForcedTilt();
+  });
 
   bindThresholdForm();
   const dialog = $('settings');

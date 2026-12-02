@@ -14,14 +14,14 @@ export const SCENARIOS = {
 export function createSimulator() {
   let seq = 0;
   let prevLevel = null;
-  return function step({ loadKg, speedKmh, tiltDeg, capacityKg, scenario, thresholds = THRESHOLDS }) {
+  return function step({ loadKg, speedKmh, tiltDeg, capacityKg, scenario, thresholds = THRESHOLDS, forcedTiltDeg = DEFAULTS.forcedTiltDeg }) {
     seq += 1;
     const base = { type: 'telemetry', seq, tiltDeg, enabled: true, mode: 'live', inputValid: true, risk: null, level: null };
     if (scenario === 'off') return { ...base, enabled: false };
     if (scenario === 'error') return { ...base, mode: 'error', tiltDeg: null };
     if (scenario === 'tilt_only') return { ...base, mode: 'tilt_only', level: tiltOnlyLevel(tiltDeg) };
 
-    const r = computeRisk({ loadKg, speedKmh, tiltDeg, capacityKg });
+    const r = computeRisk({ loadKg, speedKmh, tiltDeg, capacityKg }, { ...DEFAULTS, forcedTiltDeg });
     if (!r) {
       prevLevel = null;
       return { ...base, inputValid: false };

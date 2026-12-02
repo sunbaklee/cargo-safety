@@ -20,6 +20,11 @@ export function isValidLoad(v) {
   return isNum(v) && v >= 0;
 }
 
+/** Forced-danger tilt: whole degrees from 1 to 90. */
+export function isValidForcedTilt(v) {
+  return Number.isInteger(v) && v >= 1 && v <= 90;
+}
+
 export function isValidCapacity(v) {
   return isNum(v) && v > 0;
 }

@@ -42,8 +42,8 @@ const unsigned long INPUT_TIMEOUT = 10000;
 const float TILT_ONLY_CAUTION = 5.0;
 const float TILT_ONLY_DANGER = 10.0;
 
-// 강제 위험 기울기
-const float FORCED_TILT = 20.0;
+// 강제 위험 기울기(앱 설정에서 받음)
+float forcedTilt = 20.0;
 
 // 앱이 보내는 값. 아직 받지 못했으면 has* 가 false다.
 float loadKg = 0;
@@ -399,7 +399,7 @@ void calculateRisk() {
 
   // 강제 위험: 기울기 20° 이상 또는 기준 적재량 초과
   // (앱과 같이 히스테리시스 상태에는 반영하지 않는다)
-  if (tiltDeg >= FORCED_TILT || loadKg > capacityKg) {
+  if (tiltDeg >= forcedTilt || loadKg > capacityKg) {
     level = "danger";
   }
 }
@@ -570,6 +570,11 @@ void processLine(const char* line) {
     if ((int)c != thresholdCaution || (int)d != thresholdDanger) prevRank = -1;
     thresholdCaution = (int)c;
     thresholdDanger = (int)d;
+  }
+
+  // 강제 위험 기울기: 1~90° 정수만 받는다.
+  if (readNumber(line, "\"forcedTilt\"", v) && v == (int)v && v >= 1 && v <= 90) {
+    forcedTilt = v;
   }
 
   if (got) {

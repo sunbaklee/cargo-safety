@@ -77,3 +77,14 @@ test('custom thresholds move the level boundaries and hysteresis', async () => {
   assert.ok(!isValidThresholds({ caution: 40.5, danger: 70 }));
   assert.ok(!isValidThresholds({ caution: 40, danger: 101 }));
 });
+
+test('forced tilt threshold is configurable', async () => {
+  const { DEFAULTS, isValidForcedTilt } = await import('../src/risk.js');
+  const r = computeRisk({ loadKg: 100, speedKmh: 10, tiltDeg: 12, capacityKg: 500 }, { ...DEFAULTS, forcedTiltDeg: 10 });
+  assert.deepEqual(r.forced, ['기울기 10° 이상']);
+  assert.deepEqual(at(100, 10, 12).forced, []);
+  assert.ok(isValidForcedTilt(15));
+  assert.ok(!isValidForcedTilt(0));
+  assert.ok(!isValidForcedTilt(91));
+  assert.ok(!isValidForcedTilt(12.5));
+});
