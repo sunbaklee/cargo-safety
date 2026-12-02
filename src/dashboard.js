@@ -38,7 +38,8 @@ export function renderSignal(view) {
 export function renderReadings({ speedKmh, speedSource, tiltDeg, capacityKg }) {
   $('speed').textContent = fmt(speedKmh);
   $('speed-src').textContent = speedSource;
-  const tilt = fmt(tiltDeg, 1);
+  // Whole degrees only; "+ 0" turns -0 into 0 so values like -0.3 show as 0°.
+  const tilt = fmt(typeof tiltDeg === 'number' ? Math.round(tiltDeg) + 0 : tiltDeg);
   $('tilt').textContent = tilt === '—' ? tilt : `${tilt}°`;
   $('capacity-cap').textContent = `기준 ${fmt(capacityKg)} kg`;
 }
