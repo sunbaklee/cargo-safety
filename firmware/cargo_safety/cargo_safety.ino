@@ -3,6 +3,7 @@
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>
+#include <EEPROM.h>
 
 // =================================
 // 1. 핀 설정
@@ -59,6 +60,19 @@ bool sensorValid = false;
 
 float roll = 0;
 float pitch = 0;
+
+// 영점: 영점 조절 시점의 기울기. 이후 기울기는 이 값을 뺀 값이다.
+// 전원을 꺼도 유지되도록 EEPROM에 저장한다.
+float rollOffset = 0;
+float pitchOffset = 0;
+const int EEPROM_ADDR = 0;
+const uint16_t EEPROM_MAGIC = 0xC5A1;
+
+struct ZeroData {
+  uint16_t magic;
+  float roll;
+  float pitch;
+};
 float tiltDeg = 0;
 int risk = -1;              // -1이면 미확정(null로 전송)
 
@@ -131,14 +145,53 @@ void calculateTilt() {
   float accelY = ay / 16384.0;
   float accelZ = az / 16384.0;
 
-  // XZ 평면 기울기
-  roll = atan2(accelX, accelZ) * 180.0 / PI;
+  // XZ 평면 기울기(영점 보정)
+  roll = wrapAngle(atan2(accelX, accelZ) * 180.0 / PI - rollOffset);
 
-  // YZ 평면 기울기
-  pitch = atan2(accelY, accelZ) * 180.0 / PI;
+  // YZ 평면 기울기(영점 보정)
+  pitch = wrapAngle(atan2(accelY, accelZ) * 180.0 / PI - pitchOffset);
 
   // 두 평면 중 더 큰 기울기 사용
   tiltDeg = max(fabs(roll), fabs(pitch));
+}
+
+// 각도를 -180 ~ 180 범위로 맞춘다.
+float wrapAngle(float a) {
+  while (a > 180.0) a -= 360.0;
+  while (a < -180.0) a += 360.0;
+  return a;
+}
+
+void loadZero() {
+  ZeroData z;
+  EEPROM.get(EEPROM_ADDR, z);
+  if (z.magic == EEPROM_MAGIC && !isnan(z.roll) && !isnan(z.pitch)) {
+    rollOffset = z.roll;
+    pitchOffset = z.pitch;
+  }
+}
+
+// 지금 자세를 0°로 저장한다. 잡음을 줄이려고 16번 읽어 평균을 낸다.
+bool setZero() {
+  float sumRoll = 0, sumPitch = 0;
+  int n = 0;
+
+  for (int i = 0; i < 16; i++) {
+    int16_t ax, ay, az;
+    if (!readMPU(ax, ay, az)) continue;
+    sumRoll += atan2(ax / 16384.0, az / 16384.0) * 180.0 / PI;
+    sumPitch += atan2(ay / 16384.0, az / 16384.0) * 180.0 / PI;
+    n++;
+  }
+
+  if (n < 8) return false;
+
+  rollOffset = sumRoll / n;
+  pitchOffset = sumPitch / n;
+
+  ZeroData z = { EEPROM_MAGIC, rollOffset, pitchOffset };
+  EEPROM.put(EEPROM_ADDR, z);   // 값이 바뀐 바이트만 기록된다
+  return true;
 }
 
 // =================================
@@ -326,6 +379,17 @@ bool readNumber(const char* line, const char* key, float &out) {
 
 void processLine(const char* line) {
 
+  // 영점 조절 명령: 결과를 바로 알려 준다.
+  if (strstr(line, "\"type\":\"zero\"")) {
+    bool ok = setZero();
+    BT.print(F("{\"type\":\"zeroed\",\"ok\":"));
+    BT.print(ok ? F("true") : F("false"));
+    BT.print(F("}\n"));
+    calculateTilt();
+    calculateRisk();
+    return;
+  }
+
   // 앱이 보내는 input 메시지만 처리
   if (!strstr(line, "\"type\":\"input\"")) return;
 
@@ -479,6 +543,8 @@ void setup() {
   else {
     Serial.println(F("MPU6050 Connected"));
   }
+
+  loadZero();
 }
 
 // =================================

@@ -184,6 +184,58 @@ function sendInput() {
   }).catch(() => {});
 }
 
+/* ---------- Zero calibration ---------- */
+
+// The device may miss a line while it is transmitting, so the command is retried until it answers.
+const ZERO_TRIES = 3;
+const ZERO_WAIT_MS = 800;
+const zero = { tries: 0, timer: null };
+
+function setZeroMsg(text) {
+  $('zero-msg').textContent = text;
+}
+
+function endZero() {
+  clearTimeout(zero.timer);
+  zero.timer = null;
+  zero.tries = 0;
+  $('zero-btn').disabled = false;
+}
+
+function sendZero() {
+  if (!state.link.connected) {
+    endZero();
+    setZeroMsg('기기 연결이 끊겼습니다. 다시 연결해 주세요.');
+    return;
+  }
+  zero.tries += 1;
+  state.link.transport.send({ type: 'zero' }).catch(() => {});
+  zero.timer = setTimeout(() => {
+    if (zero.tries < ZERO_TRIES) sendZero();
+    else {
+      endZero();
+      setZeroMsg('기기가 응답하지 않습니다. 다시 눌러 주세요.');
+    }
+  }, ZERO_WAIT_MS);
+}
+
+function requestZero() {
+  if (state.mode !== 'device' || !state.link.connected) {
+    setZeroMsg('기기를 연결한 뒤 눌러 주세요.');
+    return;
+  }
+  if (zero.timer) return;
+  $('zero-btn').disabled = true;
+  setZeroMsg('영점을 맞추는 중입니다…');
+  sendZero();
+}
+
+function onZeroed(msg) {
+  if (!zero.timer) return;
+  endZero();
+  setZeroMsg(msg.ok ? '영점을 맞췄습니다. 지금 자세가 0°입니다.' : '영점을 맞추지 못했습니다. 센서 연결을 확인해 주세요.');
+}
+
 function acceptTelemetry(msg) {
   if (!msg || msg.type !== 'telemetry') return;
   const tilt = typeof msg.tiltDeg === 'number' && Number.isFinite(msg.tiltDeg) ? msg.tiltDeg : null;
@@ -231,7 +283,7 @@ async function connect() {
   updateConnectButton();
   render();
   const transport = createTransport({
-    onMessage: acceptTelemetry,
+    onMessage: (msg) => (msg?.type === 'zeroed' ? onZeroed(msg) : acceptTelemetry(msg)),
     onDisconnect: () => {
       state.link.connected = false;
       state.link.lastMsg = '기기 연결이 끊겼습니다';
@@ -428,6 +480,7 @@ function init() {
 
   $('gps-btn').addEventListener('click', () => (state.gps.on ? stopGps() : startGps()));
   $('csv-btn').addEventListener('click', exportCsv);
+  $('zero-btn').addEventListener('click', requestZero);
   $('connect-btn').addEventListener('click', () => {
     if (state.link.connected) { disconnect(); render(); return; }
     if (state.mode !== 'device') setMode('device');
