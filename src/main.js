@@ -12,6 +12,8 @@ const state = {
   loadKg: 350,
   capacityKg: DEFAULTS.capacityKg,
   sim: { speedKmh: 60, tiltDeg: 8.2, scenario: 'live' },
+  // Device mode only: real tilt from the sensor, speed from the slider (e.g. while parked).
+  speedSim: false,
   link: { transport: null, connected: false, connecting: false, lastMsg: '' },
   telemetry: null,
   telemetryAt: 0,
@@ -28,6 +30,7 @@ const localCalc = createSimulator();
 
 function speedNow() {
   if (state.mode === 'sim') return { speedKmh: state.sim.speedKmh, valid: true, source: '시뮬레이션' };
+  if (state.speedSim) return { speedKmh: state.sim.speedKmh, valid: true, source: '시뮬레이션 속도' };
   if (!state.gps.on) return { speedKmh: null, valid: false, source: 'GPS 꺼짐' };
   // GPS often stops reporting while parked, so the latest known speed is kept and its age shown.
   if (state.gps.speedKmh === null) return { speedKmh: null, valid: false, source: 'GPS 미측정' };
@@ -213,7 +216,7 @@ function disconnect() {
 function setMode(mode) {
   state.mode = mode;
   document.querySelector(`input[name="mode"][value="${mode}"]`).checked = true;
-  $('sim').hidden = mode !== 'sim';
+  updateSimPanel();
   $('gps-btn').hidden = mode !== 'device';
   state.telemetry = null;
   state.telemetryAt = 0;
@@ -227,6 +230,16 @@ function setMode(mode) {
     tickSim();
   }
   render();
+}
+
+// Sim mode shows every control. Device mode shows only the speed slider, behind a toggle.
+function updateSimPanel() {
+  const device = state.mode === 'device';
+  $('speed-sim-row').hidden = !device;
+  $('sim-tilt-row').hidden = device;
+  $('sim-scenario-row').hidden = device;
+  $('speed-sim').checked = state.speedSim;
+  $('sim-speed').disabled = device && !state.speedSim;
 }
 
 /* ---------- GPS ---------- */
@@ -300,7 +313,13 @@ function init() {
 
   const speed = $('sim-speed');
   const tilt = $('sim-tilt');
-  speed.addEventListener('input', () => { state.sim.speedKmh = Number(speed.value); tickSim(); render(); });
+  speed.addEventListener('input', () => { state.sim.speedKmh = Number(speed.value); tickSim(); sendInput(); render(); });
+  $('speed-sim').addEventListener('change', (e) => {
+    state.speedSim = e.target.checked;
+    updateSimPanel();
+    sendInput();
+    render();
+  });
   tilt.addEventListener('input', () => { state.sim.tiltDeg = Number(tilt.value); tickSim(); render(); });
   scenario.addEventListener('change', () => { state.sim.scenario = scenario.value; tickSim(); render(); });
 
