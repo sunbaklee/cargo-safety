@@ -62,3 +62,18 @@ test('tilt-only fallback levels', () => {
   assert.equal(tiltOnlyLevel(-12), 'danger');
   assert.equal(tiltOnlyLevel(null), null);
 });
+
+test('custom thresholds move the level boundaries and hysteresis', async () => {
+  const { isValidThresholds } = await import('../src/risk.js');
+  const th = { caution: 30, danger: 60 };
+  assert.equal(rawLevel(29, th), 'normal');
+  assert.equal(rawLevel(30, th), 'caution');
+  assert.equal(rawLevel(60, th), 'danger');
+  assert.equal(levelWithHysteresis(57, 'danger', 3, th), 'danger');
+  assert.equal(levelWithHysteresis(56, 'danger', 3, th), 'caution');
+  assert.ok(isValidThresholds({ caution: 40, danger: 70 }));
+  assert.ok(!isValidThresholds({ caution: 70, danger: 70 }));
+  assert.ok(!isValidThresholds({ caution: 0, danger: 50 }));
+  assert.ok(!isValidThresholds({ caution: 40.5, danger: 70 }));
+  assert.ok(!isValidThresholds({ caution: 40, danger: 101 }));
+});

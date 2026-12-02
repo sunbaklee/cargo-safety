@@ -16,6 +16,12 @@
     <label><input type="radio" name="mode" value="speed"><span>속도 시뮬</span></label>
     <label><input type="radio" name="mode" value="sim" checked><span>전체 시뮬</span></label>
   </div>
+  <button type="button" class="gear" id="settings-btn" aria-label="설정" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  </button>
 </header>
 
 <main class="app">
@@ -83,8 +89,28 @@
     </div>
   </section>
 
-  <details class="panel settings">
-    <summary>설정</summary>
+</main>
+
+<dialog class="settings" id="settings" aria-labelledby="settings-title">
+  <div class="settings-head">
+    <h2 id="settings-title">설정</h2>
+    <button type="button" class="chip" id="settings-close">닫기</button>
+  </div>
+  <div class="panel">
+    <form class="row compact" id="threshold-form" novalidate>
+      <div>
+        <span class="lbl">단계 기준</span>
+        <p class="cap">점수가 이 값 이상이면 바뀝니다</p>
+      </div>
+      <div class="field thresholds">
+        <label for="th-caution" class="th-lbl">주의</label>
+        <input id="th-caution" class="num" type="number" inputmode="numeric" min="1" max="99" step="1" value="40" aria-describedby="threshold-error">
+        <label for="th-danger" class="th-lbl">위험</label>
+        <input id="th-danger" class="num" type="number" inputmode="numeric" min="2" max="100" step="1" value="70" aria-describedby="threshold-error">
+        <button type="submit" class="apply">적용</button>
+      </div>
+      <p class="error" id="threshold-error" role="alert" hidden></p>
+    </form>
     <form class="row compact" id="capacity-form" novalidate>
       <label for="capacity">기준 적재량</label>
       <div class="field">
@@ -109,8 +135,8 @@
       <span class="lbl">기록</span>
       <button type="button" class="chip" id="csv-btn">CSV 내보내기</button>
     </div>
-  </details>
-</main>
+  </div>
+</dialog>
 
 <footer class="dock">
   <p class="dock-msg" id="link-msg" role="alert" hidden></p>

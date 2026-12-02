@@ -45,7 +45,7 @@ export function renderReadings({ speedKmh, speedSource, tiltDeg, capacityKg }) {
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-export function drawChart(canvas, history) {
+export function drawChart(canvas, history, th = { caution: 40, danger: 70 }) {
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
@@ -64,9 +64,9 @@ export function drawChart(canvas, history) {
   ctx.setLineDash([3, 4]);
   ctx.lineWidth = 1;
   ctx.strokeStyle = css('--red');
-  ctx.beginPath(); ctx.moveTo(0, y(70)); ctx.lineTo(w, y(70)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, y(th.danger)); ctx.lineTo(w, y(th.danger)); ctx.stroke();
   ctx.strokeStyle = css('--yellow');
-  ctx.beginPath(); ctx.moveTo(0, y(40)); ctx.lineTo(w, y(40)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, y(th.caution)); ctx.lineTo(w, y(th.caution)); ctx.stroke();
   ctx.setLineDash([]);
 
   const offset = 60 - history.length;

@@ -1,4 +1,4 @@
-import { computeRisk, levelWithHysteresis, tiltOnlyLevel } from './risk.js';
+import { computeRisk, levelWithHysteresis, tiltOnlyLevel, DEFAULTS, THRESHOLDS } from './risk.js';
 
 export const SCENARIOS = {
   live: '정상 수신',
@@ -14,7 +14,7 @@ export const SCENARIOS = {
 export function createSimulator() {
   let seq = 0;
   let prevLevel = null;
-  return function step({ loadKg, speedKmh, tiltDeg, capacityKg, scenario }) {
+  return function step({ loadKg, speedKmh, tiltDeg, capacityKg, scenario, thresholds = THRESHOLDS }) {
     seq += 1;
     const base = { type: 'telemetry', seq, tiltDeg, enabled: true, mode: 'live', inputValid: true, risk: null, level: null };
     if (scenario === 'off') return { ...base, enabled: false };
@@ -26,7 +26,7 @@ export function createSimulator() {
       prevLevel = null;
       return { ...base, inputValid: false };
     }
-    prevLevel = levelWithHysteresis(r.score, prevLevel);
+    prevLevel = levelWithHysteresis(r.score, prevLevel, DEFAULTS.hysteresis, thresholds);
     return { ...base, risk: r.score, level: r.forced.length ? 'danger' : prevLevel };
   };
 }

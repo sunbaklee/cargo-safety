@@ -79,8 +79,8 @@ bool blinkState = false;
 
 unsigned int seq = 0;
 
-// 앱 메시지는 약 90바이트. String 대신 고정 버퍼로 받아 메모리 조각화를 막는다.
-char rxBuf[160];
+// 앱 메시지는 최대 약 160바이트. String 대신 고정 버퍼로 받아 메모리 조각화를 막는다.
+char rxBuf[200];
 byte rxLen = 0;
 
 // =================================
@@ -147,14 +147,15 @@ void calculateTilt() {
 
 // 단계: 0=normal, 1=caution, 2=danger. -1은 이전 단계 없음.
 const char* const LEVEL_NAMES[] = { "normal", "caution", "danger" };
-const int THRESHOLD_CAUTION = 40;
-const int THRESHOLD_DANGER = 70;
+// 단계 기준 점수(앱 설정에서 받음)
+int thresholdCaution = 40;
+int thresholdDanger = 70;
 const int HYSTERESIS = 3;
 int prevRank = -1;
 
 int rawRank(int score) {
-  if (score >= THRESHOLD_DANGER) return 2;
-  if (score >= THRESHOLD_CAUTION) return 1;
+  if (score >= thresholdDanger) return 2;
+  if (score >= thresholdCaution) return 1;
   return 0;
 }
 
@@ -163,7 +164,7 @@ int rawRank(int score) {
 int rankWithHysteresis(int score, int prev) {
   int next = rawRank(score);
   if (prev < 0 || next >= prev) return next;
-  int boundary = prev == 2 ? THRESHOLD_DANGER : THRESHOLD_CAUTION;
+  int boundary = prev == 2 ? thresholdDanger : thresholdCaution;
   if (score > boundary - 1 - HYSTERESIS) return prev;
   return next;
 }
@@ -359,6 +360,15 @@ void processLine(const char* line) {
 
   if (readNumber(line, "\"buzzDanger\"", v) && (v == 0 || v == 1 || (v >= 50 && v <= 5000))) {
     buzzDangerMs = (unsigned int)v;
+  }
+
+  // 단계 기준: 1 <= 주의 < 위험 <= 100 인 정수일 때만 받는다.
+  float c, d;
+  if (readNumber(line, "\"cautionAt\"", c) && readNumber(line, "\"dangerAt\"", d)
+      && c == (int)c && d == (int)d && c >= 1 && c < d && d <= 100) {
+    if ((int)c != thresholdCaution || (int)d != thresholdDanger) prevRank = -1;
+    thresholdCaution = (int)c;
+    thresholdDanger = (int)d;
   }
 
   if (got) {

@@ -1,4 +1,4 @@
-import { DEFAULTS, isValidLoad, isValidCapacity, tiltOnlyLevel } from './risk.js';
+import { DEFAULTS, THRESHOLDS, isValidLoad, isValidCapacity, isValidThresholds, tiltOnlyLevel } from './risk.js';
 import { createSimulator, SCENARIOS } from './simulator.js';
 import { watchSpeed, isStale } from './gps.js';
 import { createTransport } from './transport.js';
@@ -22,6 +22,8 @@ const state = {
   seq: 0,
   // Buzzer pattern per level, sent to the device: 0 = off, 1 = continuous, otherwise on/off period in ms.
   buzz: { caution: 700, danger: 200 },
+  // Score at which caution / danger start. Sent to the device so its LEDs match the app.
+  thresholds: { ...THRESHOLDS },
 };
 
 const BUZZ_OPTIONS = [
@@ -39,6 +41,25 @@ function loadBuzz() {
     if (saved && ok(saved.caution) && ok(saved.danger)) state.buzz = saved;
   } catch {
     // Storage unavailable: keep defaults.
+  }
+}
+
+const THRESHOLD_KEY = 'cargo-safety.thresholds';
+
+function loadThresholds() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(THRESHOLD_KEY));
+    if (isValidThresholds(saved)) state.thresholds = { caution: saved.caution, danger: saved.danger };
+  } catch {
+    // Storage unavailable: keep defaults.
+  }
+}
+
+function saveThresholds() {
+  try {
+    localStorage.setItem(THRESHOLD_KEY, JSON.stringify(state.thresholds));
+  } catch {
+    // Storage unavailable: the setting still applies for this session.
   }
 }
 
@@ -126,7 +147,7 @@ function render() {
 
 function tickSim() {
   if (state.mode !== 'sim') return;
-  state.telemetry = simulate({ loadKg: state.loadKg, capacityKg: state.capacityKg, ...state.sim });
+  state.telemetry = simulate({ loadKg: state.loadKg, capacityKg: state.capacityKg, ...state.sim, thresholds: state.thresholds });
   state.telemetryAt = Date.now();
 }
 
@@ -142,7 +163,7 @@ function tickSecond() {
     tiltDeg: state.telemetry?.tiltDeg ?? null,
   });
   if (state.history.length > 60) state.history.shift();
-  drawChart($('chart'), state.history);
+  drawChart($('chart'), state.history, state.thresholds);
   sendInput();
 }
 
@@ -159,6 +180,7 @@ function sendInput() {
     speedKmh: speed.valid ? Math.round(speed.speedKmh * 10) / 10 : null,
     capacityKg: state.capacityKg, speedValid: speed.valid,
     buzzCaution: state.buzz.caution, buzzDanger: state.buzz.danger,
+    cautionAt: state.thresholds.caution, dangerAt: state.thresholds.danger,
   }).catch(() => {});
 }
 
@@ -177,7 +199,7 @@ function acceptTelemetry(msg) {
     if (speed.valid) {
       const r = localCalc({
         loadKg: state.loadKg, capacityKg: state.capacityKg,
-        speedKmh: speed.speedKmh, tiltDeg: tilt, scenario: 'live',
+        speedKmh: speed.speedKmh, tiltDeg: tilt, scenario: 'live', thresholds: state.thresholds,
       });
       if (r.inputValid) {
         risk = r.risk;
@@ -257,7 +279,7 @@ function setMode(choice) {
   $('gps-btn').hidden = choice !== 'device';
   // Never carry simulated history into live readings (or the reverse).
   state.history = [];
-  drawChart($('chart'), state.history);
+  drawChart($('chart'), state.history, state.thresholds);
   if (linkChanged) {
     state.telemetry = null;
     state.telemetryAt = 0;
@@ -319,6 +341,35 @@ function bindNumberForm(formId, inputId, errorId, valid, message, apply) {
   });
 }
 
+function bindThresholdForm() {
+  loadThresholds();
+  const caution = $('th-caution');
+  const danger = $('th-danger');
+  const error = $('threshold-error');
+  caution.value = String(state.thresholds.caution);
+  danger.value = String(state.thresholds.danger);
+  $('threshold-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const next = { caution: Number(caution.value.trim() || NaN), danger: Number(danger.value.trim() || NaN) };
+    if (!isValidThresholds(next)) {
+      caution.setAttribute('aria-invalid', 'true');
+      danger.setAttribute('aria-invalid', 'true');
+      error.textContent = '1~100 사이 정수로, 주의 기준을 위험 기준보다 작게 입력하세요.';
+      error.hidden = false;
+      return;
+    }
+    caution.removeAttribute('aria-invalid');
+    danger.removeAttribute('aria-invalid');
+    error.hidden = true;
+    state.thresholds = next;
+    saveThresholds();
+    drawChart($('chart'), state.history, state.thresholds);
+    tickSim();
+    sendInput();
+    render();
+  });
+}
+
 function exportCsv() {
   const head = 'time,score,status,load_kg,speed_kmh,tilt_deg';
   const rows = state.history.map((h) =>
@@ -356,6 +407,13 @@ function init() {
   bindNumberForm('load-form', 'load', 'load-error', isValidLoad, '0 이상의 숫자를 입력하세요.', (v) => { state.loadKg = v; });
   bindNumberForm('capacity-form', 'capacity', 'capacity-error', isValidCapacity, '0보다 큰 숫자를 입력하세요.', (v) => { state.capacityKg = v; });
 
+  bindThresholdForm();
+  const dialog = $('settings');
+  $('settings-btn').addEventListener('click', () => dialog.showModal());
+  $('settings-close').addEventListener('click', () => dialog.close());
+  // Tapping the dimmed area outside the sheet closes it.
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+
   loadBuzz();
   for (const level of ['caution', 'danger']) {
     const select = $(`buzz-${level}`);
@@ -376,7 +434,7 @@ function init() {
     connect();
   });
 
-  window.addEventListener('resize', () => drawChart($('chart'), state.history));
+  window.addEventListener('resize', () => drawChart($('chart'), state.history, state.thresholds));
 
   setMode('sim');
   tickSecond();

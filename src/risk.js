@@ -44,10 +44,16 @@ export function computeRisk(input, cfg = DEFAULTS) {
   return { score, forced };
 }
 
+/** Caution and danger start scores: whole numbers, 1 <= caution < danger <= 100. */
+export function isValidThresholds(t) {
+  return !!t && Number.isInteger(t.caution) && Number.isInteger(t.danger)
+    && t.caution >= 1 && t.caution < t.danger && t.danger <= 100;
+}
+
 /** Raw level from a score with no hysteresis. */
-export function rawLevel(score) {
-  if (score >= THRESHOLDS.danger) return 'danger';
-  if (score >= THRESHOLDS.caution) return 'caution';
+export function rawLevel(score, th = THRESHOLDS) {
+  if (score >= th.danger) return 'danger';
+  if (score >= th.caution) return 'caution';
   return 'normal';
 }
 
@@ -55,10 +61,10 @@ export function rawLevel(score) {
  * Level with downward hysteresis: stepping down requires the score to fall
  * `h` points below the boundary of the current level.
  */
-export function levelWithHysteresis(score, prev, h = DEFAULTS.hysteresis) {
-  const next = rawLevel(score);
+export function levelWithHysteresis(score, prev, h = DEFAULTS.hysteresis, th = THRESHOLDS) {
+  const next = rawLevel(score, th);
   if (!prev || !(prev in RANK) || RANK[next] >= RANK[prev]) return next;
-  const boundary = prev === 'danger' ? THRESHOLDS.danger : THRESHOLDS.caution;
+  const boundary = prev === 'danger' ? th.danger : th.caution;
   if (score > boundary - 1 - h) return prev;
   return next;
 }
