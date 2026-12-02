@@ -21,15 +21,18 @@ const state = {
 };
 
 const simulate = createSimulator();
+// Fallback calculator for when the device reports no valid input; keeps its own hysteresis.
+const localCalc = createSimulator();
 
 /* ---------- Derived view ---------- */
 
 function speedNow() {
   if (state.mode === 'sim') return { speedKmh: state.sim.speedKmh, valid: true, source: '시뮬레이션' };
   if (!state.gps.on) return { speedKmh: null, valid: false, source: 'GPS 꺼짐' };
-  const stale = isStale(state.gps.at);
-  const valid = !stale && state.gps.speedKmh !== null;
-  return { speedKmh: valid ? state.gps.speedKmh : null, valid, source: valid ? 'GPS' : 'GPS 미측정' };
+  // GPS often stops reporting while parked, so the latest known speed is kept and its age shown.
+  if (state.gps.speedKmh === null) return { speedKmh: null, valid: false, source: 'GPS 미측정' };
+  const source = isStale(state.gps.at) ? `GPS · ${Math.round((Date.now() - state.gps.at) / 1000)}초 전 값` : 'GPS';
+  return { speedKmh: state.gps.speedKmh, valid: true, source };
 }
 
 function forcedReasons(tiltDeg) {
@@ -67,7 +70,8 @@ function deriveView(now = Date.now()) {
   const forced = forcedReasons(t.tiltDeg);
   const level = forced.length ? 'danger' : t.level;
   const lamp = { normal: 'green', caution: 'yellow', danger: 'red' }[level];
-  return { status: level, lamp, score: t.risk, meta: ago, forced };
+  const meta = t.localCalc ? `${ago} · 앱 계산값` : ago;
+  return { status: level, lamp, score: t.risk, meta, forced };
 }
 
 /* ---------- Render loop ---------- */
@@ -108,24 +112,50 @@ function tickSecond() {
   });
   if (state.history.length > 60) state.history.shift();
   drawChart($('chart'), state.history);
-
-  if (state.mode === 'device' && state.link.connected) {
-    state.seq += 1;
-    state.link.transport.send({
-      type: 'input', seq: state.seq, loadKg: state.loadKg,
-      speedKmh: speed.valid ? Math.round(speed.speedKmh * 10) / 10 : null,
-      capacityKg: state.capacityKg, speedValid: speed.valid,
-    }).catch(() => {});
-  }
+  sendInput();
 }
 
 /* ---------- Device link ---------- */
 
+// Sends the latest load/speed to the device. Called every second and right after any value changes,
+// so the device never computes from an older input than the app is showing.
+function sendInput() {
+  if (state.mode !== 'device' || !state.link.connected) return;
+  const speed = speedNow();
+  state.seq += 1;
+  state.link.transport.send({
+    type: 'input', seq: state.seq, loadKg: state.loadKg,
+    speedKmh: speed.valid ? Math.round(speed.speedKmh * 10) / 10 : null,
+    capacityKg: state.capacityKg, speedValid: speed.valid,
+  }).catch(() => {});
+}
+
 function acceptTelemetry(msg) {
   if (!msg || msg.type !== 'telemetry') return;
   const tilt = typeof msg.tiltDeg === 'number' && Number.isFinite(msg.tiltDeg) ? msg.tiltDeg : null;
-  const risk = typeof msg.risk === 'number' && msg.risk >= 0 && msg.risk <= 100 ? msg.risk : null;
-  state.telemetry = { ...msg, tiltDeg: tilt, risk };
+  let risk = typeof msg.risk === 'number' && msg.risk >= 0 && msg.risk <= 100 ? msg.risk : null;
+  let { level, inputValid } = msg;
+  let local = false;
+
+  // The device may still be holding an older (or lost) input. If the sensor reading is fine,
+  // compute from the latest tilt, load and speed the app has.
+  const live = msg.enabled !== false && (msg.mode ?? 'live') === 'live';
+  if (live && tilt !== null && (!inputValid || risk === null || !level)) {
+    const speed = speedNow();
+    if (speed.valid) {
+      const r = localCalc({
+        loadKg: state.loadKg, capacityKg: state.capacityKg,
+        speedKmh: speed.speedKmh, tiltDeg: tilt, scenario: 'live',
+      });
+      if (r.inputValid) {
+        risk = r.risk;
+        level = r.level;
+        inputValid = true;
+        local = true;
+      }
+    }
+  }
+  state.telemetry = { ...msg, tiltDeg: tilt, risk, level, inputValid, localCalc: local };
   state.telemetryAt = Date.now();
 }
 
@@ -205,7 +235,13 @@ function startGps() {
   state.gps.on = true;
   $('gps-btn').textContent = 'GPS 끄기';
   state.gps.stop = watchSpeed(
-    ({ speedKmh, at }) => { state.gps.speedKmh = speedKmh; state.gps.at = at; },
+    ({ speedKmh, at }) => {
+      // A fix without speed keeps the previous speed instead of wiping it.
+      if (speedKmh === null) return;
+      state.gps.speedKmh = speedKmh;
+      state.gps.at = at;
+      sendInput();
+    },
     (reason) => { setLinkMsg(reason); },
   );
 }
@@ -235,6 +271,7 @@ function bindNumberForm(formId, inputId, errorId, valid, message, apply) {
     error.hidden = true;
     apply(v);
     tickSim();
+    sendInput();
     render();
   });
 }
