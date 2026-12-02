@@ -12,8 +12,9 @@
 <header class="bar">
   <span class="brand">Cargo Safety</span>
   <div class="seg" role="radiogroup" aria-label="모드">
-    <label><input type="radio" name="mode" value="sim" checked><span>시뮬레이션</span></label>
-    <label><input type="radio" name="mode" value="device"><span>기기</span></label>
+    <label><input type="radio" name="mode" value="device"><span>실제</span></label>
+    <label><input type="radio" name="mode" value="speed"><span>속도 시뮬</span></label>
+    <label><input type="radio" name="mode" value="sim" checked><span>전체 시뮬</span></label>
   </div>
 </header>
 
@@ -29,6 +30,13 @@
       <p class="score num"><span id="score">—</span><small id="score-max"> /100</small></p>
       <p class="meta" id="meta">&nbsp;</p>
       <p class="forced" id="forced" aria-live="polite" hidden></p>
+    </div>
+  </section>
+
+  <section class="panel sim" id="speed-panel" aria-label="속도 시뮬레이션">
+    <div class="slider">
+      <label for="sim-speed">속도 조절 <span class="num" id="sim-speed-val">60</span> km/h</label>
+      <input type="range" id="sim-speed" min="0" max="120" step="1" value="60">
     </div>
   </section>
 
@@ -65,14 +73,6 @@
   </section>
 
   <section class="panel sim" id="sim" aria-label="시뮬레이션 조절">
-    <label class="row compact toggle" id="speed-sim-row" hidden>
-      <span>속도만 시뮬레이션</span>
-      <input type="checkbox" id="speed-sim">
-    </label>
-    <div class="slider" id="sim-speed-row">
-      <label for="sim-speed">속도 조절</label>
-      <input type="range" id="sim-speed" min="0" max="120" step="1" value="60">
-    </div>
     <div class="slider" id="sim-tilt-row">
       <label for="sim-tilt">기울기 조절</label>
       <input type="range" id="sim-tilt" min="-30" max="30" step="0.1" value="8.2">
@@ -94,6 +94,17 @@
       </div>
       <p class="error" id="capacity-error" role="alert" hidden></p>
     </form>
+    <div class="row compact">
+      <div>
+        <label for="buzz-caution">주의 단계 부저</label>
+        <p class="cap">기기에 연결하면 적용됩니다</p>
+      </div>
+      <select id="buzz-caution" class="buzz"></select>
+    </div>
+    <div class="row compact">
+      <label for="buzz-danger">위험 단계 부저</label>
+      <select id="buzz-danger" class="buzz"></select>
+    </div>
     <div class="row compact">
       <span class="lbl">기록</span>
       <button type="button" class="chip" id="csv-btn">CSV 내보내기</button>

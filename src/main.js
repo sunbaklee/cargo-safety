@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const STALE_MS = 3000;
 
 const state = {
-  mode: 'sim',
+  mode: null, // set by setMode() in init()
   loadKg: 350,
   capacityKg: DEFAULTS.capacityKg,
   sim: { speedKmh: 60, tiltDeg: 8.2, scenario: 'live' },
@@ -20,7 +20,35 @@ const state = {
   gps: { on: false, speedKmh: null, at: 0, stop: null },
   history: [],
   seq: 0,
+  // Buzzer pattern per level, sent to the device: 0 = off, 1 = continuous, otherwise on/off period in ms.
+  buzz: { caution: 700, danger: 200 },
 };
+
+const BUZZ_OPTIONS = [
+  [0, '울리지 않음'],
+  [700, '느리게 (0.7초)'],
+  [200, '빠르게 (0.2초)'],
+  [1, '계속 울림'],
+];
+const BUZZ_KEY = 'cargo-safety.buzz';
+
+function loadBuzz() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(BUZZ_KEY));
+    const ok = (v) => BUZZ_OPTIONS.some(([ms]) => ms === v);
+    if (saved && ok(saved.caution) && ok(saved.danger)) state.buzz = saved;
+  } catch {
+    // Storage unavailable: keep defaults.
+  }
+}
+
+function saveBuzz() {
+  try {
+    localStorage.setItem(BUZZ_KEY, JSON.stringify(state.buzz));
+  } catch {
+    // Storage unavailable: the setting still applies for this session.
+  }
+}
 
 const simulate = createSimulator();
 // Fallback calculator for when the device reports no valid input; keeps its own hysteresis.
@@ -130,6 +158,7 @@ function sendInput() {
     type: 'input', seq: state.seq, loadKg: state.loadKg,
     speedKmh: speed.valid ? Math.round(speed.speedKmh * 10) / 10 : null,
     capacityKg: state.capacityKg, speedValid: speed.valid,
+    buzzCaution: state.buzz.caution, buzzDanger: state.buzz.danger,
   }).catch(() => {});
 }
 
@@ -213,33 +242,34 @@ function disconnect() {
 
 /* ---------- Mode ---------- */
 
-function setMode(mode) {
+/**
+ * choice: 'device' (all real), 'speed' (real sensor, simulated speed), 'sim' (all simulated).
+ * 'device' and 'speed' share the device link, so switching between them keeps the connection.
+ */
+function setMode(choice) {
+  const mode = choice === 'sim' ? 'sim' : 'device';
+  const linkChanged = mode !== state.mode;
   state.mode = mode;
-  document.querySelector(`input[name="mode"][value="${mode}"]`).checked = true;
-  updateSimPanel();
-  $('gps-btn').hidden = mode !== 'device';
-  state.telemetry = null;
-  state.telemetryAt = 0;
+  state.speedSim = choice === 'speed';
+  document.querySelector(`input[name="mode"][value="${choice}"]`).checked = true;
+  $('speed-panel').hidden = choice === 'device';
+  $('sim').hidden = choice !== 'sim';
+  $('gps-btn').hidden = choice !== 'device';
   // Never carry simulated history into live readings (or the reverse).
   state.history = [];
   drawChart($('chart'), state.history);
-  if (mode === 'sim') {
-    disconnect();
-    stopGps();
-    setLinkMsg('');
-    tickSim();
+  if (linkChanged) {
+    state.telemetry = null;
+    state.telemetryAt = 0;
+    if (mode === 'sim') {
+      disconnect();
+      stopGps();
+      setLinkMsg('');
+    }
   }
+  tickSim();
+  sendInput();
   render();
-}
-
-// Sim mode shows every control. Device mode shows only the speed slider, behind a toggle.
-function updateSimPanel() {
-  const device = state.mode === 'device';
-  $('speed-sim-row').hidden = !device;
-  $('sim-tilt-row').hidden = device;
-  $('sim-scenario-row').hidden = device;
-  $('speed-sim').checked = state.speedSim;
-  $('sim-speed').disabled = device && !state.speedSim;
 }
 
 /* ---------- GPS ---------- */
@@ -313,10 +343,10 @@ function init() {
 
   const speed = $('sim-speed');
   const tilt = $('sim-tilt');
-  speed.addEventListener('input', () => { state.sim.speedKmh = Number(speed.value); tickSim(); sendInput(); render(); });
-  $('speed-sim').addEventListener('change', (e) => {
-    state.speedSim = e.target.checked;
-    updateSimPanel();
+  speed.addEventListener('input', () => {
+    state.sim.speedKmh = Number(speed.value);
+    $('sim-speed-val').textContent = speed.value;
+    tickSim();
     sendInput();
     render();
   });
@@ -325,6 +355,18 @@ function init() {
 
   bindNumberForm('load-form', 'load', 'load-error', isValidLoad, '0 이상의 숫자를 입력하세요.', (v) => { state.loadKg = v; });
   bindNumberForm('capacity-form', 'capacity', 'capacity-error', isValidCapacity, '0보다 큰 숫자를 입력하세요.', (v) => { state.capacityKg = v; });
+
+  loadBuzz();
+  for (const level of ['caution', 'danger']) {
+    const select = $(`buzz-${level}`);
+    for (const [ms, label] of BUZZ_OPTIONS) select.add(new Option(label, String(ms)));
+    select.value = String(state.buzz[level]);
+    select.addEventListener('change', () => {
+      state.buzz[level] = Number(select.value);
+      saveBuzz();
+      sendInput();
+    });
+  }
 
   $('gps-btn').addEventListener('click', () => (state.gps.on ? stopGps() : startGps()));
   $('csv-btn').addEventListener('click', exportCsv);
